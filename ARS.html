@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusBuzz — PSCMRCET</title>
+  <style>
+    :root {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: rgba(15, 23, 42, 0.65);
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --cyan: #22d3ee;
+      --cyan-dark: #06b6d4;
+      --emerald: #34d399;
+      --rose: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Ambient glow */
+    .glow-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .glow {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(80px);
+      opacity: 0.14;
+    }
+    .glow-1 { width: 24rem; height: 24rem; top: -8rem; left: 25%; background: #06b6d4; }
+    .glow-2 { width: 20rem; height: 20rem; top: 33%; right: -6rem; background: #14b8a6; }
+    .glow-3 { width: 20rem; height: 20rem; bottom: 0; left: -6rem; background: #0ea5e9; }
+
+    .app { position: relative; z-index: 1; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(12px);
+    }
+    .header-inner {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      cursor: pointer;
+    }
+    .brand-title { font-weight: 900; font-size: 1.05rem; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.72rem; color: var(--cyan); font-weight: 600; }
+
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.65rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .nav-btn:hover { color: var(--text); background: var(--surface); }
+    .nav-btn.active {
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border-color: rgba(34, 211, 238, 0.3);
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 0.35rem;
+      padding: 0.05rem 0.4rem;
+      font-size: 0.7rem;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+    }
+
+    .btn-primary {
+      background: var(--cyan-dark);
+      color: var(--bg);
+      border: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary:hover { background: var(--cyan); }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.8rem;
+      border-radius: 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-ghost:hover { border-color: #334155; }
+
+    main {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0 1rem 5rem;
+    }
+
+    /* Radar Spinner */
+    .radar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 2px solid rgba(34, 211, 238, 0.35);
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.15) 0%, rgba(15, 23, 42, 0.9) 70%);
+      position: relative;
+      margin: 0 auto 1.25rem;
+    }
+    .radar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 70%, rgba(34, 211, 238, 0.55) 100%);
+      animation: spin 3s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Hero */
+    .hero { text-align: center; padding: 2.5rem 0 2rem; }
+    .hero h2 { font-size: clamp(1.9rem, 5vw, 3rem); font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; }
+    .hero-grad {
+      background: linear-gradient(90deg, #67e8f9, #5eead4, #6ee7b7);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero p { max-width: 36rem; margin: 1rem auto 0; color: var(--muted); font-size: 0.95rem; }
+
+    .next-pill {
+      margin-top: 1.5rem;
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      font-size: 0.85rem;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    /* Section labels */
+    .section-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Grids */
+    .grid-3 { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+
+    /* Featured card */
+    .feat-card {
+      background: linear-gradient(135deg, var(--surface), rgba(15, 23, 42, 0.4));
+      border: 1px solid rgba(34, 211, 238, 0.22);
+      border-radius: 1rem;
+      padding: 1rem;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .feat-card:hover { border-color: rgba(34, 211, 238, 0.55); transform: translateY(-2px); }
+    .cat-tag { font-size: 0.65rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); }
+    .feat-card h4 { margin-top: 0.25rem; font-size: 0.98rem; }
+    .feat-card .meta { margin-top: 0.25rem; font-size: 0.78rem; color: var(--dim); }
+
+    /* Filter bar */
+    .filter-wrap {
+      position: sticky;
+      top: 3.7rem;
+      z-index: 30;
+      padding: 0.75rem 0;
+      background: rgba(2, 6, 23, 0.88);
+      backdrop-filter: blur(10px);
+    }
+    .search-input {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border-radius: 0.85rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+      margin-bottom: 0.65rem;
+    }
+    .search-input:focus { border-color: rgba(34, 211, 238, 0.5); }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip {
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .chip:hover { color: var(--text); }
+    .chip.active {
+      background: var(--cyan-dark);
+      color: var(--bg);
+      border-color: var(--cyan-dark);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 1rem 0;
+      gap: 0.5rem;
+    }
+    .count-text { font-size: 0.85rem; color: var(--dim); }
+    select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Event Card */
+    .event-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+    .event-top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .when-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      color: var(--emerald);
+    }
+    .event-card h3 { font-size: 1.05rem; margin-top: 0.35rem; }
+    .event-desc { font-size: 0.85rem; color: var(--muted); margin-top: 0.35rem; }
+    .event-meta { font-size: 0.78rem; color: var(--dim); margin-top: 0.6rem; }
+    .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(30, 41, 59, 0.7); }
+
+    .btn-sm {
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-sm:hover { border-color: #475569; }
+    .btn-sm.active-remind { border-color: rgba(34, 211, 238, 0.5); color: var(--cyan); background: rgba(34, 211, 238, 0.1); }
+    .btn-sm.reg { background: var(--emerald); color: var(--bg); border-color: var(--emerald); }
+    .btn-sm.registered { background: rgba(52, 211, 153, 0.15); color: var(--emerald); border-color: rgba(52, 211, 153, 0.4); }
+
+    /* Empty state */
+    .empty {
+      border: 1px dashed var(--border);
+      border-radius: 1rem;
+      padding: 2.5rem 1rem;
+      text-align: center;
+    }
+
+    /* Sub-pages */
+    .panel {
+      margin-top: 1.5rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1.5rem;
+    }
+    .panel h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
+    .panel p.sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 1.2rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 30rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .field { margin-bottom: 0.85rem; }
+    .field label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 0.3rem; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 60;
+      background: var(--surface);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      padding: 0.7rem 1rem;
+      border-radius: 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer {
+      margin-top: 4rem;
+      border-top: 1px solid rgba(30, 41, 59, 0.6);
+      padding-top: 1.5rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body>
+  <div class="glow-bg">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="glow glow-3"></div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="header-inner">
+        <div class="brand" onclick="setPage('home')">
+          <div style="width:28px;height:28px;border-radius:50%;border:2px solid #22d3ee;display:grid;place-items:center;font-size:13px;">📡</div>
+          <div>
+            <div class="brand-title">CampusBuzz</div>
+            <div class="brand-sub">PSCMRCET</div>
+          </div>
+        </div>
+
+        <nav id="nav"></nav>
+
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <button class="btn-ghost" id="authBtn" onclick="toggleDemoAuth()">Sign In</button>
+          <button class="btn-primary" onclick="openModal()">+ Post Event</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main"></main>
+  </div>
+
+  <!-- Add Event Modal -->
+  <div class="modal-backdrop" id="modalBackdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h3 style="font-size:1.15rem;margin-bottom:1rem;">Post a Campus Event</h3>
+      <form id="eventForm" onsubmit="handleAddEvent(event)">
+        <div class="field">
+          <label>Event Title *</label>
+          <input id="fTitle" required placeholder="e.g., 24-Hour AI Hackathon" />
+        </div>
+        <div class="field">
+          <label>Category *</label>
+          <select id="fCategory">
+            <option value="hackathon">Hackathon</option>
+            <option value="seminar">Seminar</option>
+            <option value="sports">Sports</option>
+            <option value="cultural">Cultural</option>
+            <option value="competition">Competition</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Venue *</label>
+          <input id="fVenue" required placeholder="e.g., Central Seminar Hall" />
+        </div>
+        <div class="field">
+          <label>Date *</label>
+          <input id="fDate" type="date" required />
+        </div>
+        <div class="field">
+          <label>Start Time</label>
+          <input id="fTime" type="time" value="09:00" />
+        </div>
+        <div class="field">
+          <label>Organizer</label>
+          <input id="fOrganizer" placeholder="e.g., CSE Dept / Coding Club" />
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea id="fDesc" rows="2" placeholder="Brief details about the event..."></textarea>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--muted);cursor:pointer;">
+          <input id="fFeatured" type="checkbox" style="width:auto;" />
+          Feature on the radar strip
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn-primary">Publish Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEYS = {
+      events: "campusbuzz_events_v1",
+      interests: "ars-logic-interests",
+      reminded: "campusbuzz_reminded_v1",
+      regs: "campusbuzz_regs_v1",
+      user: "campusbuzz_demo_user_v1"
+    };
+
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const addDaysStr = (n) => {
+      const d = new Date();
+      d.setDate(d.getDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+
+    const DEFAULT_EVENTS = [
+      {
+        id: "1",
+        title: "PSCMRCET CodeSprint Hackathon",
+        description: "Build real-world campus & civic tools in 24 hours.",
+        category: "hackathon",
+        organizer: "ACM Student Chapter",
+        venue: "Innovation Lab, Block B",
+        event_date: addDaysStr(1),
+        start_time: "09:00",
+        featured: true
+      },
+      {
+        id: "2",
+        title: "Cloud & Edge AI Tech Talk",
+        description: "Industry session on deploying lightweight models.",
+        category: "seminar",
+        organizer: "CSE Department",
+        venue: "Main Auditorium",
+        event_date: addDaysStr(3),
+        start_time: "11:00",
+        featured: true
+      },
+      {
+        id: "3",
+        title: "Inter-Departmental Basketball Cup",
+        description: "Knockout matches open to all branches.",
+        category: "sports",
+        organizer: "Physical Education Dept",
+        venue: "Campus Sports Court",
+        event_date: addDaysStr(5),
+        start_time: "16:00",
+        featured: true
+      },
+      {
+        id: "4",
+        title: "Campus Essay & Debate Championship",
+        description: "Share perspectives on sustainable technology.",
+        category: "competition",
+        organizer: "Literary Club",
+        venue: "Seminar Hall 2",
+        event_date: addDaysStr(8),
+        start_time: "14:00",
+        featured: false
+      }
+    ];
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    let state = {
+      page: "home",
+      filter: "all",
+      query: "",
+      sort: "soonest",
+      events: readJson(STORAGE_KEYS.events, DEFAULT_EVENTS),
+      interests: readJson(STORAGE_KEYS.interests, ["hackathon", "seminar"]),
+      reminded: readJson(STORAGE_KEYS.reminded, {}),
+      regs: readJson(STORAGE_KEYS.regs, {}),
+      user: readJson(STORAGE_KEYS.user, null)
+    };
+
+    let toastTimer = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(state.events));
+      localStorage.setItem(STORAGE_KEYS.interests, JSON.stringify(state.interests));
+      localStorage.setItem(STORAGE_KEYS.reminded, JSON.stringify(state.reminded));
+      localStorage.setItem(STORAGE_KEYS.regs, JSON.stringify(state.regs));
+      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(state.user));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = "✓ " + msg;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
+    }
+
+    function daysUntil(dateStr) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const target = new Date(y, m - 1, d);
+      return Math.round((target - today) / 86400000);
+    }
+
+    function formatWhen(dateStr) {
+      const d = daysUntil(dateStr);
+      if (d < 0) return "Past event";
+      if (d === 0) return "Today";
+      if (d === 1) return "Tomorrow";
+      return `In ${d} days`;
+    }
+
+    function setPage(p) {
+      state.page = p;
+      render();
+    }
+
+    function setFilter(f) {
+      state.filter = f;
+      render();
+    }
+
+    function toggleDemoAuth() {
+      if (state.user) {
+        state.user = null;
+        showToast("Signed out of demo account.");
+      } else {
+        state.user = { name: "Student Demo", roll: "238W1A0501" };
+        showToast("Signed in as Student Demo.");
+      }
+      saveState();
+      render();
+    }
+
+    function toggleRemind(id, title) {
+      state.reminded[id] = !state.reminded[id];
+      saveState();
+      showToast(state.reminded[id] ? `Reminder set for ${title}` : `Reminder removed for ${title}`);
+      render();
+    }
+
+    function toggleRegister(id, title) {
+      if (!state.user) {
+        showToast("Please sign in first to register for events.");
+        return;
+      }
+      if (state.regs[id]) {
+        delete state.regs[id];
+        showToast(`Registration cancelled for ${title}.`);
+      } else {
+        state.regs[id] = new Date().toISOString();
+        showToast(`Registered for ${title}!`);
+      }
+      saveState();
+      render();
+    }
+
+    function toggleInterest(cat) {
+      if (state.interests.includes(cat)) {
+        state.interests = state.interests.filter((c) => c !== cat);
+      } else {
+        state.interests.push(cat);
+      }
+      saveState();
+      render();
+    }
+
+    function openModal() {
+      document.getElementById("fDate").value = todayStr;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      document.getElementById("eventForm").reset();
+    }
+
+    function handleAddEvent(e) {
+      e.preventDefault();
+      const newEvent = {
+        id: String(Date.now()),
+        title: document.getElementById("fTitle").value.trim(),
+        category: document.getElementById("fCategory").value,
+        venue: document.getElementById("fVenue").value.trim(),
+        event_date: document.getElementById("fDate").value,
+        start_time: document.getElementById("fTime").value || "09:00",
+        organizer: document.getElementById("fOrganizer").value.trim() || "Campus Club",
+        description: document.getElementById("fDesc").value.trim(),
+        featured: document.getElementById("fFeatured").checked
+      };
+      state.events.push(newEvent);
+      saveState();
+      closeModal();
+      showToast(`Posted "${newEvent.title}" to CampusBuzz!`);
+      render();
+    }
+
+    function getFilteredEvents() {
+      const q = state.query.trim().toLowerCase();
+      let list = [...state.events];
+
+      if (state.filter === "today") {
+        list = list.filter((e) => daysUntil(e.event_date) === 0);
+      } else if (state.filter === "week") {
+        list = list.filter((e) => {
+          const d = daysUntil(e.event_date);
+          return d >= 0 && d <= 7;
+        });
+      } else if (state.filter !== "all") {
+        list = list.filter((e) => e.category === state.filter);
+      }
+
+      if (q) {
+        list = list.filter(
+          (e) =>
+            e.title.toLowerCase().includes(q) ||
+            e.venue.toLowerCase().includes(q) ||
+            (e.organizer || "").toLowerCase().includes(q) ||
+            (e.description || "").toLowerCase().includes(q)
+        );
+      }
+
+      return list.sort((a, b) => {
+        const aFeat = Number(Boolean(a.featured) && daysUntil(a.event_date) >= 0);
+        const bFeat = Number(Boolean(b.featured) && daysUntil(b.event_date) >= 0);
+        if (bFeat !== aFeat) return bFeat - aFeat;
+
+        const aInt = Number(state.interests.includes(a.category));
+        const bInt = Number(state.interests.includes(b.category));
+        if (bInt !== aInt) return bInt - aInt;
+
+        return state.sort === "soonest"
+          ? a.event_date.localeCompare(b.event_date)
+          : b.event_date.localeCompare(a.event_date);
+      });
+    }
+
+    function renderNav() {
+      const upcomingCount = state.events.filter((e) => daysUntil(e.event_date) >= 0).length;
+      const regCount = Object.keys(state.regs).length;
+      const items = [
+        { key: "home", label: `Radar (${upcomingCount})` },
+        { key: "registrations", label: `My Registrations (${regCount})` },
+        { key: "interests", label: `Interests (${state.interests.length})` },
+        { key: "about", label: "About" }
+      ];
+      document.getElementById("nav").innerHTML = items
+        .map(
+          (i) =>
+            `<button class="nav-btn ${state.page === i.key ? "active" : ""}" onclick="setPage('${i.key}')">${i.label}</button>`
+        )
+        .join("");
+
+      const authBtn = document.getElementById("authBtn");
+      authBtn.textContent = state.user ? `${state.user.name} (Out)` : "Sign In";
+    }
+
+    function renderEventCard(e) {
+      const isRem = !!state.reminded[e.id];
+      const isReg = !!state.regs[e.id];
+      return `
+        <article class="event-card">
+          <div>
+            <div class="event-top">
+              <span class="cat-tag">${e.category}</span>
+              <span class="when-badge">${formatWhen(e.event_date)}</span>
+            </div>
+            <h3>${escapeHtml(e.title)}</h3>
+            ${e.description ? `<p class="event-desc">${escapeHtml(e.description)}</p>` : ""}
+            <p class="event-meta">📍 ${escapeHtml(e.venue)} · 📅 ${e.event_date} · 🕒 ${e.start_time}${e.organizer ? ` · ${escapeHtml(e.organizer)}` : ""}</p>
+          </div>
+          <div class="event-actions">
+            <button class="btn-sm ${isRem ? "active-remind" : ""}" onclick="toggleRemind('${e.id}', '${escapeAttr(e.title)}')">
+              ${isRem ? "🔔 Reminded" : "🔕 Remind Me"}
+            </button>
+            <button class="btn-sm ${isReg ? "registered" : "reg"}" onclick="toggleRegister('${e.id}', '${escapeAttr(e.title)}')">
+              ${isReg ? "✓ Registered (Cancel)" : "Register"}
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderHome() {
+      const upcoming = state.events
+        .filter((e) => daysUntil(e.event_date) >= 0)
+        .sort((a, b) => a.event_date.localeCompare(b.event_date));
+      const nextEvent = upcoming[0];
+      const featured = upcoming.filter((e) => e.featured).slice(0, 3);
+      const filtered = getFilteredEvents();
+      const forYou = upcoming.filter((e) => state.interests.includes(e.category)).slice(0, 3);
+
+      const filters = [
+        { id: "all", label: "All" },
+        { id: "today", label: "Today" },
+        { id: "week", label: "This Week" },
+        { id: "hackathon", label: "Hackathon" },
+        { id: "seminar", label: "Seminar" },
+        { id: "sports", label: "Sports" },
+        { id: "competition", label: "Competition" },
+        { id: "cultural", label: "Cultural" }
+      ];
+
+      return `
+        <section class="hero">
+          <div class="radar"></div>
+          <h2>
+            The Official<br />
+            <span class="hero-grad">CampusBuzz — PSCMRCET</span>
+          </h2>
+          <p>
+            Hackathons, essay competitions, drawing contests, seminars, sports meets — every
+            campus event at PSCMRCET, on one live radar.
+          </p>
+          ${
+            nextEvent
+              ? `<div class="next-pill">
+                  <span class="dot"></span>
+                  <span style="color:var(--muted)">Next up:</span>
+                  <strong>${escapeHtml(nextEvent.title)}</strong>
+                  <span style="color:var(--cyan);font-weight:700">${formatWhen(nextEvent.event_date).toLowerCase()}</span>
+                </div>`
+              : ""
+          }
+        </section>
+
+        ${
+          featured.length && state.filter === "all" && !state.query
+            ? `<section style="margin-bottom:2rem">
+                <div class="section-label">On the radar now</div>
+                <div class="grid-3">
+                  ${featured
+                    .map(
+                      (e) => `<button class="feat-card" onclick="setFilter('${e.category}')">
+                        <span class="cat-tag">${e.category}</span>
+                        <h4>${escapeHtml(e.title)}</h4>
+                        <div class="meta">${escapeHtml(e.venue)}</div>
+                      </button>`
+                    )
+                    .join("")}
+                </div>
+              </section>`
+            : ""
+        }
+
+        <div class="filter-wrap">
+          <input
+            class="search-input"
+            type="search"
+            placeholder="Search events by title, venue, organizer..."
+            value="${escapeAttr(state.query)}"
+            oninput="state.query = this.value; render();"
+          />
+          <div class="chips">
+            ${filters
+              .map(
+                (f) =>
+                  `<button class="chip ${state.filter === f.id ? "active" : ""}" onclick="setFilter('${f.id}')">${f.label}</button>`
+              )
+              .join("")}
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <span class="count-text">${filtered.length} event${filtered.length === 1 ? "" : "s"} found</span>
+          <select onchange="state.sort = this.value; render();">
+            <option value="soonest" ${state.sort === "soonest" ? "selected" : ""}>Soonest first</option>
+            <option value="latest" ${state.sort === "latest" ? "selected" : ""}>Latest first</option>
+          </select>
+        </div>
+
+        ${
+          filtered.length === 0
+            ? `<div class="empty">
+                <div style="font-size:2rem;margin-bottom:0.5rem">📡</div>
+                <strong>Nothing on the radar here</strong>
+                <p style="color:var(--dim);font-size:0.85rem;margin-top:0.25rem">Try another filter or post the event yourself.</p>
+                <button class="btn-primary" style="margin-top:1rem" onclick="openModal()">Post an event</button>
+              </div>`
+            : `<div class="grid-2">${filtered.map(renderEventCard).join("")}</div>`
+        }
+
+        ${
+          forYou.length
+            ? `<section style="margin-top:2.5rem">
+                <div class="section-label">For You — based on your interests</div>
+                <div class="grid-3">
+                  ${forYou
+                    .map(
+                      (e) => `<div class="feat-card" style="cursor:default;border-color:rgba(52,211,153,0.25)">
+                        <span class="cat-tag" style="color:var(--emerald)">${e.category}</span>
+                        <h4>${escapeHtml(e.title)}</h4>
+                        <div class="meta">${formatWhen(e.event_date)} · ${escapeHtml(e.venue)}</div>
+                      </div>`
+                    )
+                    .join("")}
+                </div>
+              </section>`
+            : ""
+        }
+      `;
+    }
+
+    function renderRegistrations() {
+      const regIds = Object.keys(state.regs);
+      const matched = state.events.filter((e) => regIds.includes(e.id));
+      return `
+        <div class="panel">
+          <h2>My Registrations</h2>
+          <p class="sub">${state.user ? `Signed in as ${state.user.name} (${state.user.roll})` : "Sign in to manage your registrations."}</p>
+          ${
+            matched.length === 0
+              ? `<p style="color:var(--dim);font-size:0.9rem">No event registrations yet.</p>
+                 <button class="btn-primary" style="margin-top:1rem" onclick="setPage('home')">Browse Events</button>`
+              : `<div class="grid-2">${matched.map(renderEventCard).join("")}</div>`
+          }
+        </div>
+      `;
+    }
+
+    function renderInterests() {
+      const cats = ["hackathon", "seminar", "sports", "competition", "cultural"];
+      return `
+        <div class="panel">
+          <h2>Your Interests</h2>
+          <p class="sub">Select categories to prioritize matching events and populate your "For You" feed.</p>
+          <div class="chips">
+            ${cats
+              .map((c) => {
+                const active = state.interests.includes(c);
+                return `<button class="chip ${active ? "active" : ""}" onclick="toggleInterest('${c}')">${active ? "✓ " : ""}${c}</button>`;
+              })
+              .join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAbout() {
+      return `
+        <div class="panel">
+          <h2>About CampusBuzz — PSCMRCET</h2>
+          <p class="sub">A unified live event radar for students, clubs, and departments at PSCMRCET.</p>
+          <p style="color:var(--muted);font-size:0.9rem">
+            This standalone version runs directly in the browser using <code>localStorage</code>. Connect your own backend or Supabase API whenever you are ready for multi-user persistence.
+          </p>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/'/g, "&#39;").replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      renderNav();
+      const main = document.getElementById("main");
+      if (state.page === "home") main.innerHTML = renderHome();
+      else if (state.page === "registrations") main.innerHTML = renderRegistrations();
+      else if (state.page === "interests") main.innerHTML = renderInterests();
+      else if (state.page === "about") main.innerHTML = renderAbout();
+    }
+
+    render();
+  </script>
+</body>
+</html>
